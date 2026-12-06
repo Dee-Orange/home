@@ -84,9 +84,51 @@
   var C_SEED='#8a5a24';
   var FORK_ANIM=260;
 
-  var revision=0;
-  var checkpointEnabled=false;
   var storageNote='';
+
+  /* ===== 存档适配：同一份 HTML，Orbis 走 OrbisGame，浏览器走 localStorage ===== */
+  var Store=(function(){
+    var KEY='tangerine_v1';
+    var hasOrbis=(typeof OrbisGame!=='undefined')&&OrbisGame&&typeof OrbisGame.loadState==='function'&&typeof OrbisGame.saveState==='function';
+    if(hasOrbis){
+      var rev=0,enabled=false;
+      return {
+        orbis:true,
+        load:function(){
+          var r;
+          try{ r=JSON.parse(OrbisGame.loadState()); }catch(e){ return {ok:false}; }
+          if(r&&r.error==='checkpoint_not_supported'){ enabled=false; return {ok:false,unsupported:true}; }
+          if(!r||r.ok!==true) return {ok:false};
+          enabled=true; rev=(typeof r.revision==='number')?r.revision:0;
+          return {ok:true,state:r.state};
+        },
+        save:function(state){
+          if(!enabled) return true;
+          try{
+            var r=JSON.parse(OrbisGame.saveState(JSON.stringify({revision:rev,state:state})));
+            if(!r||r.ok!==true) return false;
+            rev=(typeof r.revision==='number')?r.revision:rev;
+            return true;
+          }catch(e){ return false; }
+        }
+      };
+    }
+    return {
+      orbis:false,
+      load:function(){
+        try{
+          var raw=localStorage.getItem(KEY);
+          if(raw==null) return {ok:true,state:null};
+          return {ok:true,state:JSON.parse(raw)};
+        }catch(e){ return {ok:false}; }
+      },
+      save:function(state){
+        try{ localStorage.setItem(KEY,JSON.stringify(state)); return true; }
+        catch(e){ return false; }
+      }
+    };
+  })();
+
 
   var actx=null;
   function initAudio(){
@@ -259,52 +301,27 @@
   }
 
   function saveProgress(){
-    if(!checkpointEnabled) return true;
-    try{
-      var receipt=JSON.parse(OrbisGame.saveState(JSON.stringify({
-        revision:revision,
-        state:{
-          v:2,
-          level:levelIndex, cols:COLS, rows:ROWS, mines:MINES,
-          grid:serializeGrid(),
-          forks:forks, elapsed:elapsed,
-          started:!firstClick,
-          finished:false
-        }
-      })));
-      if(!receipt||receipt.ok!==true) throw new Error('not_saved');
-      revision=receipt.revision;
-      storageNote='';
-      return true;
-    }catch(e){
-      storageNote='进度可能没保存';
-      return false;
-    }
+    var ok=Store.save({
+      v:2,
+      level:levelIndex, cols:COLS, rows:ROWS, mines:MINES,
+      grid:serializeGrid(),
+      forks:forks, elapsed:elapsed,
+      started:!firstClick,
+      finished:false
+    });
+    if(!ok){ storageNote='进度可能没保存'; return false; }
+    storageNote='';
+    return true;
   }
 
   function markDead(atLevel){
-    if(!checkpointEnabled) return;
-    try{
-      var receipt=JSON.parse(OrbisGame.saveState(JSON.stringify({
-        revision:revision,
-        state:{v:2, finished:true, level:atLevel}
-      })));
-      if(receipt&&receipt.ok===true) revision=receipt.revision;
-    }catch(e){}
+    Store.save({ v:2, finished:true, level:atLevel });
   }
 
   function restoreProgress(){
-    if(!window.OrbisGame||typeof OrbisGame.loadState!=='function') return false;
-    var receipt;
-    try{ receipt=JSON.parse(OrbisGame.loadState()); }
-    catch(e){ return false; }
-    if(receipt&&receipt.error==='checkpoint_not_supported'){ checkpointEnabled=false; return false; }
-    if(!receipt||receipt.ok!==true) return false;
-    checkpointEnabled=true;
-    revision=receipt.revision;
-    if(receipt.state===null) return false;
-
-    var st=receipt.state;
+    var res=Store.load();
+    if(!res||!res.ok) return false;
+    var st=res.state;
     if(st&&st.finished){
       pendingLevel=(typeof st.level==='number')?Math.max(0,Math.min(LEVELS.length-1,st.level)):0;
       return false;
