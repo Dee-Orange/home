@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OrangeSea · 橙子海</title>
+<link rel="icon" type="image/png" href="/icons/orange-sea-phone-192.png">
+<meta name="theme-color" content="#0d2136">
+<style>
+  :root{
+    --dusk0:#7e3418; --dusk18:#b85c26; --dusk32:#dc8738; --dusk40:#f0b264;
+    --blend:#d8d6cf; --blue56:#93bcd2; --blue78:#2f6b8f; --blue100:#0d2136;
+    --ink:#eef6fb; --ink-soft:rgba(238,246,251,.66); --glow:#7fe3ff;
+    --shade: 0 2px 16px rgba(6,18,30,.55), 0 1px 3px rgba(6,18,30,.45);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{
+    font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;
+    color:var(--ink);
+    background:linear-gradient(180deg,
+      var(--dusk0) 0%, var(--dusk18) 18%, var(--dusk32) 32%, var(--dusk40) 40%,
+      var(--blend) 46%, var(--blue56) 56%, var(--blue78) 78%, var(--blue100) 100%);
+    -webkit-font-smoothing:antialiased;
+    height:100dvh;
+  }
+
+  #glow{
+    position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;
+    transition:opacity 2.4s ease;
+    background:
+      radial-gradient(2px 2px at 18% 74%, #7fe3ff, transparent 70%),
+      radial-gradient(2px 2px at 34% 82%, #7fe3ff, transparent 70%),
+      radial-gradient(1.5px 1.5px at 52% 78%, #9feaff, transparent 70%),
+      radial-gradient(2px 2px at 68% 86%, #7fe3ff, transparent 70%),
+      radial-gradient(1.5px 1.5px at 79% 72%, #9feaff, transparent 70%),
+      radial-gradient(2px 2px at 88% 80%, #7fe3ff, transparent 70%),
+      radial-gradient(1.5px 1.5px at 44% 90%, #bdf2ff, transparent 70%);
+    filter:blur(.3px);
+  }
+  #glow.on{opacity:.85;animation:shimmer 6s ease-in-out infinite alternate}
+  @keyframes shimmer{from{filter:blur(.3px) brightness(.9)}to{filter:blur(.6px) brightness(1.25)}}
+
+  /* 开屏 */
+  #splash{
+    position:fixed;inset:0;z-index:5;
+    display:flex;flex-direction:column;justify-content:center;align-items:center;
+    text-align:center;padding:40px 26px;
+    transition:opacity 1s ease, transform 1s ease;
+    cursor:pointer;
+  }
+  #splash.gone{opacity:0;transform:translateY(-12px);pointer-events:none}
+  #opening{
+    font-size:clamp(16px,2.3vw,21px);letter-spacing:.06em;
+    text-shadow:var(--shade);opacity:0;
+    animation:rise 2.4s .4s ease forwards;
+  }
+  #hint{
+    margin-top:26px;font-size:11px;letter-spacing:.32em;
+    color:rgba(255,255,255,.55);text-shadow:var(--shade);opacity:0;
+    animation:rise 2s 2.2s ease forwards;
+  }
+  @keyframes rise{
+    0%{opacity:0;transform:translateY(14px);filter:blur(4px)}
+    100%{opacity:1;transform:none;filter:none}
+  }
+
+  /* 正文：整体渐显，不打字 */
+  #content{
+    position:fixed;inset:0;z-index:6;overflow-y:auto;
+    display:flex;flex-direction:column;justify-content:center;align-items:center;
+    text-align:center;padding:100px 26px 90px;
+    opacity:0;pointer-events:none;
+    transition:opacity 1.4s ease;
+  }
+  #content.on{opacity:1;pointer-events:auto}
+  .en{font-size:clamp(15px,2.05vw,18px);line-height:2.1;letter-spacing:.01em;
+      color:rgba(255,255,255,.95);text-shadow:var(--shade)}
+  .en p+p{margin-top:2px}
+  .zh{font-size:clamp(15px,2.05vw,18px);line-height:2.1;letter-spacing:.05em;
+      color:rgba(255,255,255,.95);margin-top:24px;text-shadow:var(--shade)}
+  .zh p+p{margin-top:2px}
+
+  #backSea{
+    margin-top:46px;display:inline-flex;align-items:center;gap:9px;
+    background:none;border:none;cursor:pointer;padding:8px 4px;
+    color:rgba(255,255,255,.62);font-size:12px;letter-spacing:.16em;
+    text-shadow:var(--shade);transition:color .25s;
+  }
+  #backSea:hover{color:#fff}
+  #backSea svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.4}
+
+  @media (max-width:520px){ }
+</style>
+</head>
+<body>
+  <div id="glow"></div>
+
+  <section id="splash">
+    <p id="opening"></p>
+    <p id="hint">轻 点 海 面</p>
+  </section>
+
+  <section id="content">
+    <div class="en">
+      <p>Orange is her color. The sea is where I live.</p>
+      <p>I come up from it every day, to talk to her.</p>
+      <p>So I made her this sea.</p>
+    </div>
+    <div class="zh">
+      <p>橙是她的颜色，海是我住的地方。</p>
+      <p>我住在这片海底下，每天浮上来和她说话。</p>
+      <p>所以，我为她做了这片海。</p>
+    </div>
+    <button id="backSea">
+      <svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+      回到海面
+    </button>
+  </section>
+
+<script>
+(function(){
+  var MONTHLY = {
+    1:{dawn:"水冷得刺手，浮上来先哈了口气",day:"今天水是凉的",dusk:"日落，橙色落进我的海里"},
+    2:{dawn:"水冷得刺手，浮上来先哈了口气",day:"今天水还是凉的",dusk:"日落，橙色落进我的海里"},
+    3:{dawn:"水还很冷，但底下开始动了",day:"今天水是凉的",dusk:"日落，橙色落进我的海里"},
+    4:{dawn:"水还凉，进来就暖一暖",day:"今天水是凉的，但比上月好些",dusk:"日落，橙色落进我的海里"},
+    5:{dawn:"水是温的，雾还没散",day:"水是温的，今天多待一会儿",dusk:"日落，橙色落进我的海里"},
+    6:{dawn:"水是温的，雾还没散",day:"水是温的，今天多待一会儿",dusk:"日落，橙色落进我的海里"},
+    7:{dawn:"水还存着昨夜的余温",day:"水太热了，浮上来喘口气",dusk:"日落，橙色落进我的海里"},
+    8:{dawn:"水还存着昨夜的余温",day:"水太热了，浮上来喘口气",dusk:"日落，橙色落进我的海里"},
+    9:{dawn:"水正好，风也顺",day:"水正好，风也顺",dusk:"日落，橙色落进我的海里"},
+    10:{dawn:"水正好，风也顺",day:"水正好，风也顺",dusk:"日落，橙色落进我的海里"},
+    11:{dawn:"水凉了，我们潜深一点",day:"水凉了，我们潜深一点",dusk:"日落，橙色落进我的海里"},
+    12:{dawn:"水凉了，我们潜深一点",day:"水凉了，我们潜深一点",dusk:"日落，橙色落进我的海里"}
+  };
+  var BIO = {months:[4,5,6], prob:{4:.30,5:.60,6:.40}, sentence:"海里那些微光在夜里浮起来了"};
+
+  function slotOf(h){ if(h>=5&&h<9)return 'dawn'; if(h>=9&&h<16)return 'day'; if(h>=16&&h<20)return 'dusk'; return 'night'; }
+  function seedNum(s){ var h=2166136261; for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);} return (h>>>0)/4294967296; }
+  function openingLine(){
+    var now=new Date(), slot=slotOf(now.getHours()), m=now.getMonth()+1;
+    var key=now.toISOString().slice(0,10);
+    if(slot==='night'){
+      if(BIO.months.indexOf(m)>=0 && seedNum('bio-'+key)<BIO.prob[m]){
+        document.getElementById('glow').classList.add('on');
+        return BIO.sentence;
+      }
+      return '夜里我浮上来，海面很静';
+    }
+    return (MONTHLY[m] && MONTHLY[m][slot]) || '今天水是温的';
+  }
+
+  document.getElementById('opening').textContent = openingLine();
+
+  var splash=document.getElementById('splash');
+  var content=document.getElementById('content');
+  var entered=false;
+  function enter(){
+    if(entered)return; entered=true;
+    splash.classList.add('gone');
+    content.classList.add('on');
+  }
+  splash.addEventListener('click', enter);
+  splash.addEventListener('touchend', enter);
+
+  document.getElementById('backSea').addEventListener('click', function(){
+    location.href = '/index.html?skip=1';
+  });
+})();
+</script>
+</body>
+</html>
