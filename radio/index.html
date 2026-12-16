@@ -117,6 +117,40 @@ header{padding:44px 0 8px;text-align:center}
 #transcript h3{margin:0 0 10px;font-size:14px;color:var(--blue);letter-spacing:.1em}
 #transcript p{margin:10px 0}
 .warn{font-size:12px;color:#c9771a;margin-top:8px;display:none}
+
+/* ---------- 全屏播放器 ---------- */
+#playerPage{position:fixed;inset:0;z-index:40;display:none;overflow:hidden;
+  background:
+   radial-gradient(900px 420px at 92% -10%, rgba(255,166,40,.22), transparent 60%),
+   radial-gradient(700px 420px at -5% 108%, rgba(46,90,167,.16), transparent 60%),
+   var(--paper);}
+#playerPage.on{display:block}
+#ppClose{position:absolute;top:10px;right:14px;z-index:45;border:none;background:none;font-size:20px;color:var(--blue);cursor:pointer}
+.pp-track{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth}
+.pp-panel{flex:0 0 100%;height:100%;overflow-y:auto;scroll-snap-align:start;padding:44px 20px 30px;box-sizing:border-box}
+.pp-frame{max-width:420px;margin:0 auto}
+.pp-title{text-align:center;margin-top:10px;font-size:18px;color:var(--blue);letter-spacing:.05em}
+.pp-meta{text-align:center;font-size:12px;color:var(--grey);margin-top:4px}
+.wave{display:flex;align-items:flex-end;gap:3px;height:56px;max-width:420px;margin:14px auto 6px}
+.wave i{flex:1;background:var(--blue-s);border-radius:2px;transform-origin:bottom;opacity:.85}
+.wave.on i{animation:wavej .8s ease-in-out infinite alternate}
+@keyframes wavej{from{transform:scaleY(.22)}to{transform:scaleY(1)}}
+#ppSeek{display:block;width:min(100%,420px);margin:0 auto;accent-color:var(--orange)}
+.pp-times{display:flex;justify-content:space-between;width:min(100%,420px);margin:2px auto 0;font-size:11px;color:var(--grey)}
+.pp-controls{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:10px}
+.pp-btn{border:none;background:none;font-size:22px;color:var(--blue);cursor:pointer}
+.pp-btn.big{width:52px;height:52px;border-radius:50%;background:var(--orange);color:#fff;font-size:20px}
+#ppMode{font-size:13px;border:1px solid rgba(46,90,167,.3);border-radius:999px;padding:4px 10px}
+.pp-hint{text-align:center;font-size:11px;color:var(--grey);margin-top:14px}
+#ppDocTitle{margin:0 0 10px;font-size:15px;color:var(--blue)}
+#ppDocBody{max-width:640px;margin:0 auto;line-height:1.9;font-size:14px}
+#ppDocBody p{margin:10px 0}
+#cmtList{max-width:640px;margin:12px auto}
+.cmt{padding:8px 0;border-bottom:1px dashed rgba(46,90,167,.18);font-size:14px}
+.cmt small{display:block;color:var(--grey);font-size:11px}
+.cmt-empty{color:var(--grey);font-size:13px}
+#cmtInput{display:block;width:min(100%,640px);margin:10px auto 6px;min-height:70px;border:1px solid rgba(46,90,167,.25);border-radius:12px;padding:8px 10px;font-size:14px;font-family:inherit}
+#cmtSend{display:block;margin:0 auto;border:none;border-radius:999px;background:var(--orange);color:#fff;padding:8px 20px;font-size:14px}
 </style>
 </head>
 <body>
@@ -151,6 +185,47 @@ header{padding:44px 0 8px;text-align:center}
   <div class="shelf" id="shelf"></div>
   <div id="transcript"><h3 id="trTitle"></h3><div id="trBody"></div></div>
 
+</div>
+
+
+<div id="playerPage">
+  <button id="ppClose">✕</button>
+  <div class="pp-track" id="ppTrack">
+    <section class="pp-panel">
+      <div class="pp-frame">
+        <div id="ppArt" class="pp-art">
+          <div class="tapeart">
+            <img class="base" src="art/cassette_crayon_base.png" alt="">
+            <div class="txtbox"><img src="art/cassette_crayon.png" alt=""></div>
+            <div class="reelwin l"><img src="art/cassette_crayon_base.png" alt=""></div>
+            <div class="reelwin r"><img src="art/cassette_crayon_base.png" alt=""></div>
+          </div>
+        </div>
+      </div>
+      <div class="pp-title" id="ppTitle"></div>
+      <div class="pp-meta" id="ppMeta"></div>
+      <div class="wave" id="wave"></div>
+      <input id="ppSeek" type="range" min="0" max="1000" value="0">
+      <div class="pp-times"><span id="ppTcur">0:00</span><span id="ppTdur">0:00</span></div>
+      <div class="pp-controls">
+        <button id="ppMode" class="pp-btn">顺序</button>
+        <button id="ppPrev" class="pp-btn">⏮</button>
+        <button id="ppPlay" class="pp-btn big">▶</button>
+        <button id="ppNext" class="pp-btn">⏭</button>
+      </div>
+      <div class="pp-hint">← 左滑回播放 · 右滑看文稿 →</div>
+    </section>
+    <section class="pp-panel">
+      <h3 id="ppDocTitle"></h3>
+      <div id="ppDocBody"></div>
+    </section>
+    <section class="pp-panel">
+      <h3>评论</h3>
+      <div id="cmtList"></div>
+      <textarea id="cmtInput" placeholder="说点什么…"></textarea>
+      <button id="cmtSend">留下</button>
+    </section>
+  </div>
 </div>
 
 <div id="player">
@@ -258,6 +333,7 @@ function playProgram(p, el){
   au.src=p.src; au.load();
   nowEl.textContent='第 '+p.ep+' 期 · '+p.title;
   player.classList.add('on');
+  if(typeof openPlayer==='function') openPlayer(p);
   warnEl.style.display='none';
   trTitle.textContent='第 '+p.ep+' 期 · '+p.title+' · 文稿';
   trBody.innerHTML=p.transcript.split(/\n+/).filter(x=>x.trim()).map(x=>'<p>'+x.trim()+'</p>').join('');
@@ -284,6 +360,94 @@ au.addEventListener('timeupdate',()=>{ if(au.duration){ seek.value=au.currentTim
 au.addEventListener('error',()=>{ if(curProgram) showWarn(au.error); });
 seek.addEventListener('input',()=>{ if(au.duration) au.currentTime=seek.value/1000*au.duration; });
 document.getElementById('btn-tr').addEventListener('click',()=>transcriptEl.classList.toggle('on'));
+
+/* ===== 全屏播放器 ===== */
+const playerPage=document.getElementById('playerPage');
+const ppTrack=document.getElementById('ppTrack');
+const ppTitle=document.getElementById('ppTitle');
+const ppMeta=document.getElementById('ppMeta');
+const ppDocTitle=document.getElementById('ppDocTitle');
+const ppDocBody=document.getElementById('ppDocBody');
+const waveEl=document.getElementById('wave');
+const ppArt=document.getElementById('ppArt');
+const btnPlay=document.getElementById('ppPlay');
+const btnPrev=document.getElementById('ppPrev');
+const btnNext=document.getElementById('ppNext');
+const btnMode=document.getElementById('ppMode');
+const seek2=document.getElementById('ppSeek');
+const tcur2=document.getElementById('ppTcur');
+const tdur2=document.getElementById('ppTdur');
+const cmtList=document.getElementById('cmtList');
+const cmtInput=document.getElementById('cmtInput');
+const cmtSend=document.getElementById('cmtSend');
+let playMode='seq';
+
+for(let i=0;i<40;i++){
+  const b=document.createElement('i');
+  b.style.height=(18+Math.random()*74).toFixed(0)+'%';
+  b.style.animationDelay=(Math.random()*1.2).toFixed(2)+'s';
+  b.style.animationDuration=(0.55+Math.random()*0.8).toFixed(2)+'s';
+  waveEl.appendChild(b);
+}
+function flatPrograms(){ const a=[]; STATIONS.forEach(s=>(PROGRAMS[s.id]||[]).forEach(p=>a.push(p))); return a; }
+function findIndex(p){ return flatPrograms().findIndex(x=>x.id===p.id); }
+
+function openPlayer(p){
+  playerPage.classList.add('on');
+  ppTitle.textContent='第 '+p.ep+' 期 · '+p.title;
+  ppMeta.textContent=p.type+' · '+p.date+' · 主播 '+p.host;
+  ppDocTitle.textContent='第 '+p.ep+' 期 · '+p.title+' · 文稿';
+  ppDocBody.innerHTML=p.transcript.split(/\n+/).filter(x=>x.trim()).map(x=>'<p>'+x.trim()+'</p>').join('');
+  loadCmt(p);
+  ppTrack.scrollLeft=0;
+  ppArt.classList.remove('run');
+  void ppArt.offsetWidth;
+  requestAnimationFrame(()=>ppArt.classList.add('run'));
+}
+document.getElementById('ppClose').addEventListener('click',()=>playerPage.classList.remove('on'));
+
+function neighbor(d){
+  const l=flatPrograms(); if(l.length<2||!curProgram) return null;
+  const i=findIndex(curProgram); return l[(i+d+l.length)%l.length];
+}
+btnPrev.addEventListener('click',()=>{ const p=neighbor(-1); if(p) playProgram(p); });
+btnNext.addEventListener('click',()=>{ const p=neighbor(1); if(p) playProgram(p); });
+btnPlay.addEventListener('click',()=>{ if(curProgram) (au.paused?au.play().catch(showWarn):au.pause()); });
+
+const MODES=['seq','one','shuffle'], MNAME={seq:'顺序',one:'单曲',shuffle:'随机'};
+btnMode.addEventListener('click',()=>{
+  playMode=MODES[(MODES.indexOf(playMode)+1)%3];
+  btnMode.textContent=MNAME[playMode];
+  au.loop=(playMode==='one');
+});
+
+au.addEventListener('play',()=>{ waveEl.classList.add('on'); btnPlay.textContent='❚❚'; ppArt.classList.remove('paused'); });
+au.addEventListener('pause',()=>{ waveEl.classList.remove('on'); btnPlay.textContent='▶'; ppArt.classList.add('paused'); });
+au.addEventListener('timeupdate',()=>{ if(au.duration){ seek2.value=au.currentTime/au.duration*1000; tcur2.textContent=fmt(au.currentTime); tdur2.textContent=fmt(au.duration); } });
+seek2.addEventListener('input',()=>{ if(au.duration) au.currentTime=seek2.value/1000*au.duration; });
+au.addEventListener('ended',()=>{
+  if(playMode==='one') return;
+  const l=flatPrograms();
+  if(l.length<2) return;
+  const i=findIndex(curProgram);
+  const j=playMode==='shuffle'?(i+1+Math.floor(Math.random()*(l.length-1)))%l.length:(i+1)%l.length;
+  playProgram(l[j]);
+});
+
+function cmtKey(id){ return 'deeradio_cmt_'+id; }
+function esc(s){ return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function loadCmt(p){
+  const arr=JSON.parse(localStorage.getItem(cmtKey(p.id))||'[]');
+  cmtList.innerHTML=arr.length?arr.map(c=>'<div class="cmt"><span>'+esc(c.t)+'</span><small>'+esc(c.d)+'</small></div>').join(''):'<div class="cmt-empty">还没有评论。</div>';
+}
+cmtSend.addEventListener('click',()=>{
+  const t=cmtInput.value.trim(); if(!t||!curProgram) return;
+  const k=cmtKey(curProgram.id);
+  const arr=JSON.parse(localStorage.getItem(k)||'[]');
+  arr.push({t:t,d:new Date().toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})});
+  localStorage.setItem(k,JSON.stringify(arr));
+  cmtInput.value=''; loadCmt(curProgram);
+});
 
 selectStation(0);
 </script>
