@@ -151,6 +151,14 @@ header{padding:44px 0 8px;text-align:center}
 .cmt-empty{color:var(--grey);font-size:13px}
 #cmtInput{display:block;width:min(100%,640px);margin:10px auto 6px;min-height:70px;border:1px solid rgba(46,90,167,.25);border-radius:12px;padding:8px 10px;font-size:14px;font-family:inherit}
 #cmtSend{display:block;margin:0 auto;border:none;border-radius:999px;background:var(--orange);color:#fff;padding:8px 20px;font-size:14px}
+
+.pp-btn.sm{font-size:13px;border:1px solid rgba(46,90,167,.3);border-radius:999px;padding:4px 10px}
+#cmtModal{position:fixed;inset:0;z-index:60;display:none;background:rgba(31,42,68,.35);backdrop-filter:blur(2px)}
+#cmtModal.on{display:flex;align-items:flex-end;justify-content:center}
+.cmt-card{width:min(100%,560px);background:var(--paper);border-radius:18px 18px 0 0;
+  padding:16px 18px calc(18px + env(safe-area-inset-bottom));position:relative;max-height:78vh;overflow-y:auto;
+  box-shadow:0 -10px 30px rgba(46,90,167,.18)}
+#cmtClose{position:absolute;top:8px;right:14px;border:none;background:none;font-size:18px;color:var(--blue);cursor:pointer}
 </style>
 </head>
 <body>
@@ -208,10 +216,11 @@ header{padding:44px 0 8px;text-align:center}
       <input id="ppSeek" type="range" min="0" max="1000" value="0">
       <div class="pp-times"><span id="ppTcur">0:00</span><span id="ppTdur">0:00</span></div>
       <div class="pp-controls">
-        <button id="ppMode" class="pp-btn">顺序</button>
+        <button id="ppMode" class="pp-btn sm">顺序</button>
         <button id="ppPrev" class="pp-btn">⏮</button>
         <button id="ppPlay" class="pp-btn big">▶</button>
         <button id="ppNext" class="pp-btn">⏭</button>
+        <button id="ppCmtBtn" class="pp-btn sm">评论</button>
       </div>
       <div class="pp-hint">← 左滑回播放 · 右滑看文稿 →</div>
     </section>
@@ -219,12 +228,18 @@ header{padding:44px 0 8px;text-align:center}
       <h3 id="ppDocTitle"></h3>
       <div id="ppDocBody"></div>
     </section>
-    <section class="pp-panel">
-      <h3>评论</h3>
-      <div id="cmtList"></div>
-      <textarea id="cmtInput" placeholder="说点什么…"></textarea>
-      <button id="cmtSend">留下</button>
-    </section>
+  </div>
+</div>
+
+</div>
+
+<div id="cmtModal">
+  <div class="cmt-card">
+    <button id="cmtClose">✕</button>
+    <h3>评论</h3>
+    <div id="cmtList"></div>
+    <textarea id="cmtInput" placeholder="说点什么…"></textarea>
+    <button id="cmtSend">留下</button>
   </div>
 </div>
 
@@ -448,6 +463,11 @@ cmtSend.addEventListener('click',()=>{
   localStorage.setItem(k,JSON.stringify(arr));
   cmtInput.value=''; loadCmt(curProgram);
 });
+
+const cmtModal=document.getElementById('cmtModal');
+document.getElementById('ppCmtBtn').addEventListener('click',()=>{ if(curProgram) loadCmt(curProgram); cmtModal.classList.add('on'); });
+document.getElementById('cmtClose').addEventListener('click',()=>cmtModal.classList.remove('on'));
+cmtModal.addEventListener('click',e=>{ if(e.target===cmtModal) cmtModal.classList.remove('on'); });
 
 selectStation(0);
 </script>
