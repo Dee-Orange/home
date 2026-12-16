@@ -97,16 +97,16 @@ header{padding:44px 0 8px;text-align:center}
 #artStage.on{display:block}
 .tapeart{position:relative;width:100%}
 .tapeart>img.base{display:block;width:100%;height:auto}
-.tapeart .txtbox{position:absolute;left:17.05%;top:36.8%;width:30.7%;height:8.64%;overflow:hidden;
+.tapeart .txtbox{position:absolute;left:17.05%;top:20%;width:30.7%;height:14.29%;overflow:hidden;
   clip-path:inset(0 100% 0 0);transition:clip-path 1.8s steps(26)}
 .run .tapeart .txtbox{clip-path:inset(0 0 0 0)}
-.tapeart .txtbox img{position:absolute;width:325.9%;left:-55.56%;top:-426%;max-width:none}
+.tapeart .txtbox img{position:absolute;width:325.9%;left:-55.56%;top:-140%;max-width:none}
 .tapeart .reelwin{position:absolute;width:11.82%;padding-bottom:11.82%;border-radius:50%;overflow:hidden}
-.tapeart .reelwin.l{left:34.43%;top:49.82%}
-.tapeart .reelwin.r{left:53.18%;top:49.82%}
+.tapeart .reelwin.l{left:34.43%;top:41.14%}
+.tapeart .reelwin.r{left:53.18%;top:41.14%}
 .tapeart .reelwin img{position:absolute;width:846.15%;max-width:none}
-.tapeart .reelwin.l img{left:-291.3%;top:-526.9%}
-.tapeart .reelwin.r img{left:-450%;top:-526.9%}
+.tapeart .reelwin.l img{left:-291.3%;top:-276.9%}
+.tapeart .reelwin.r img{left:-450%;top:-276.9%}
 .run .tapeart .reelwin{animation:spin 2.6s linear infinite}
 .paused .tapeart .reelwin{animation-play-state:paused}
 
@@ -278,7 +278,7 @@ function stopPlayback(){
 }
 
 pp.addEventListener('click',()=>{ if(!curProgram) return; au.paused?au.play().catch(showWarn):au.pause(); });
-au.addEventListener('play',()=>{ pp.textContent='❚❚'; artStage.classList.add('on','run'); artStage.classList.remove('paused'); document.querySelectorAll('.tape').forEach(t=>{ if(curProgram&&t.dataset.id===curProgram.id) t.classList.add('playing'); }); });
+au.addEventListener('play',()=>{ pp.textContent='❚❚'; if(!artStage.classList.contains('run')){ artStage.classList.add('on'); void artStage.offsetWidth; requestAnimationFrame(()=>artStage.classList.add('run')); } artStage.classList.remove('paused'); document.querySelectorAll('.tape').forEach(t=>{ if(curProgram&&t.dataset.id===curProgram.id) t.classList.add('playing'); }); });
 au.addEventListener('pause',()=>{ pp.textContent='▶'; artStage.classList.add('paused'); document.querySelectorAll('.tape').forEach(t=>t.classList.remove('playing')); });
 au.addEventListener('timeupdate',()=>{ if(au.duration){ seek.value=au.currentTime/au.duration*1000; tcur.textContent=fmt(au.currentTime); tdur.textContent=fmt(au.duration);} });
 au.addEventListener('error',()=>{ if(curProgram) showWarn(au.error); });
