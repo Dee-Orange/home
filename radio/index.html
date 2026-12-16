@@ -91,6 +91,25 @@ header{padding:44px 0 8px;text-align:center}
 #btn-tr{flex:none;border:1px solid rgba(46,90,167,.3);background:none;border-radius:999px;
   padding:6px 12px;font-size:12px;color:var(--blue);cursor:pointer}
 
+
+/* ---------- 磁带画面（蜡笔 + 动效） ---------- */
+#artStage{display:none;width:min(100%,420px);margin:14px auto 0}
+#artStage.on{display:block}
+.tapeart{position:relative;width:100%}
+.tapeart>img.base{display:block;width:100%;height:auto}
+.tapeart .txtbox{position:absolute;left:17.05%;top:36.8%;width:30.7%;height:8.64%;overflow:hidden;
+  clip-path:inset(0 100% 0 0);transition:clip-path 1.8s steps(26)}
+.run .tapeart .txtbox{clip-path:inset(0 0 0 0)}
+.tapeart .txtbox img{position:absolute;width:325.9%;left:-55.56%;top:-426%;max-width:none}
+.tapeart .reelwin{position:absolute;width:11.82%;padding-bottom:11.82%;border-radius:50%;overflow:hidden}
+.tapeart .reelwin.l{left:34.43%;top:49.82%}
+.tapeart .reelwin.r{left:53.18%;top:49.82%}
+.tapeart .reelwin img{position:absolute;width:846.15%;max-width:none}
+.tapeart .reelwin.l img{left:-291.3%;top:-526.9%}
+.tapeart .reelwin.r img{left:-450%;top:-526.9%}
+.run .tapeart .reelwin{animation:spin 2.6s linear infinite}
+.paused .tapeart .reelwin{animation-play-state:paused}
+
 /* ---------- 文稿 ---------- */
 #transcript{display:none;margin:18px 0 0;padding:20px;border-radius:16px;
   border:1px solid rgba(46,90,167,.16);background:rgba(255,255,255,.66);line-height:1.9;font-size:14px}
@@ -118,6 +137,15 @@ header{padding:44px 0 8px;text-align:center}
     <div class="knob" id="knob"><i></i></div>
     <div class="readout"><b id="freq"></b><small id="sdesc"></small></div>
   </section>
+
+  <div id="artStage">
+    <div class="tapeart">
+      <img class="base" src="art/cassette_crayon_base.png" alt="蓝色星球 磁带">
+      <div class="txtbox"><img src="art/cassette_crayon.png" alt=""></div>
+      <div class="reelwin l"><img src="art/cassette_crayon_base.png" alt=""></div>
+      <div class="reelwin r"><img src="art/cassette_crayon_base.png" alt=""></div>
+    </div>
+  </div>
 
   <div class="shelf-title"><h2 id="shelfName"></h2><span id="shelfCount"></span></div>
   <div class="shelf" id="shelf"></div>
@@ -170,6 +198,7 @@ const marksEl=document.getElementById('marks'), shelfEl=document.getElementById(
 const shelfName=document.getElementById('shelfName'), shelfCount=document.getElementById('shelfCount');
 const transcriptEl=document.getElementById('transcript'), trTitle=document.getElementById('trTitle'), trBody=document.getElementById('trBody');
 const warnEl=document.getElementById('warn');
+const artStage=document.getElementById('artStage');
 
 let curStation=null, curProgram=null;
 
@@ -243,13 +272,14 @@ function stopPlayback(){
   au.pause(); au.removeAttribute('src'); au.load(); delete au.dataset.pid;
   player.classList.remove('on');
   document.querySelectorAll('.tape.playing').forEach(t=>t.classList.remove('playing'));
+  artStage.classList.remove('on','run','paused');
   curProgram=null;
   seek.value=0; tcur.textContent='0:00'; tdur.textContent='0:00';
 }
 
 pp.addEventListener('click',()=>{ if(!curProgram) return; au.paused?au.play().catch(showWarn):au.pause(); });
-au.addEventListener('play',()=>{ pp.textContent='❚❚'; document.querySelectorAll('.tape').forEach(t=>{ if(curProgram&&t.dataset.id===curProgram.id) t.classList.add('playing'); }); });
-au.addEventListener('pause',()=>{ pp.textContent='▶'; document.querySelectorAll('.tape').forEach(t=>t.classList.remove('playing')); });
+au.addEventListener('play',()=>{ pp.textContent='❚❚'; artStage.classList.add('on','run'); artStage.classList.remove('paused'); document.querySelectorAll('.tape').forEach(t=>{ if(curProgram&&t.dataset.id===curProgram.id) t.classList.add('playing'); }); });
+au.addEventListener('pause',()=>{ pp.textContent='▶'; artStage.classList.add('paused'); document.querySelectorAll('.tape').forEach(t=>t.classList.remove('playing')); });
 au.addEventListener('timeupdate',()=>{ if(au.duration){ seek.value=au.currentTime/au.duration*1000; tcur.textContent=fmt(au.currentTime); tdur.textContent=fmt(au.duration);} });
 au.addEventListener('error',()=>{ if(curProgram) showWarn(au.error); });
 seek.addEventListener('input',()=>{ if(au.duration) au.currentTime=seek.value/1000*au.duration; });
