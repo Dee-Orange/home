@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeeRadio · 寻声</title>
+<style>
+:root{
+  --orange:#FFA628; --orange-l:#F8C870; --lemon:#F8E6A0;
+  --blue-s:#86C5FF; --blue:#2E5AA7;
+  --paper:#FFFDF5; --ink:#1f2a44; --grey:#93a0b5;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; padding-bottom:120px;
+  font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  color:var(--ink);
+  background:
+    radial-gradient(1100px 480px at 92% -10%, rgba(255,166,40,.22), transparent 60%),
+    radial-gradient(900px 480px at -5% 108%, rgba(46,90,167,.16), transparent 60%),
+    var(--paper);
+}
+.wrap{max-width:920px;margin:0 auto;padding:0 20px}
+header{padding:44px 0 8px;text-align:center}
+.brand{font-size:34px;letter-spacing:.06em;color:var(--blue);font-weight:600;
+  font-family:Georgia,"Times New Roman",serif;font-style:italic}
+.cn{font-size:12px;letter-spacing:.5em;color:var(--grey);margin-top:4px}
+
+/* ---------- 调频 ---------- */
+.tuner{margin-top:28px;position:relative}
+.scale{position:relative;height:92px;margin:0 54px 0 8px}
+.ticks{position:absolute;left:0;right:0;bottom:22px;height:16px;
+  background:repeating-linear-gradient(90deg,rgba(46,90,167,.38) 0 1px,transparent 1px 10px)}
+.ticks::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:rgba(46,90,167,.35)}
+.needle{position:absolute;bottom:20px;width:2px;height:40px;background:var(--orange);
+  transition:left .55s cubic-bezier(.34,1.35,.64,1);box-shadow:0 0 8px rgba(255,166,40,.7)}
+.needle::after{content:"";position:absolute;left:-4px;top:-6px;border:5px solid transparent;border-top-color:var(--orange)}
+.marks{position:absolute;left:0;right:0;bottom:40px;height:0}
+.mark{position:absolute;transform:translateX(-50%);background:none;border:none;padding:0;cursor:pointer;
+  color:var(--blue);font-size:12px;letter-spacing:.06em;text-align:center;white-space:nowrap}
+.mark small{display:block;font-size:11px;color:var(--grey)}
+.mark.on{color:var(--orange);font-weight:700}
+.mark.on small{color:var(--orange)}
+.knob{position:absolute;right:0;bottom:0;width:76px;height:76px;border-radius:50%;
+  border:3px solid var(--blue);background:rgba(255,255,255,.7);
+  transition:transform .55s cubic-bezier(.34,1.35,.64,1);
+  box-shadow:inset 0 2px 6px rgba(46,90,167,.18)}
+.knob i{position:absolute;left:50%;top:8px;width:4px;height:24px;margin-left:-2px;border-radius:2px;background:var(--orange)}
+.readout{text-align:center;margin-top:10px;font-size:14px;color:var(--blue)}
+.readout b{font-size:20px;letter-spacing:.08em}
+.readout small{display:block;color:var(--grey);font-size:12px;margin-top:2px}
+
+/* ---------- 磁带架 ---------- */
+.shelf-title{display:flex;align-items:baseline;gap:10px;margin:26px 0 8px}
+.shelf-title h2{font-size:15px;color:var(--blue);letter-spacing:.2em;margin:0;font-weight:600}
+.shelf-title span{font-size:12px;color:var(--grey)}
+.shelf{display:grid;gap:14px}
+.tape{cursor:pointer;border-radius:14px;border:1.5px solid rgba(46,90,167,.18);
+  background:rgba(255,255,255,.72);padding:14px 16px;display:flex;gap:14px;align-items:center;
+  transition:transform .16s, box-shadow .16s}
+.tape:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(46,90,167,.10)}
+.tape.playing{border-color:var(--orange);box-shadow:0 0 0 2px var(--orange)}
+.tape .shell{flex:none;width:72px;height:46px;border:2px solid var(--blue);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(248,230,160,.35)}
+.reel{width:22px;height:22px;border-radius:50%;border:2px solid var(--blue);position:relative;flex:none}
+.reel::before{content:"";position:absolute;left:50%;top:50%;width:2px;height:8px;margin-left:-1px;margin-top:-8px;
+  background:var(--blue);transform-origin:50% 100%}
+.playing .reel{animation:spin 2.6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tape .info{min-width:0}
+.tape .t1{font-size:16px;color:var(--blue);letter-spacing:.03em}
+.tape .t2{font-size:12px;color:var(--grey);margin-top:3px}
+.tape .q{font-size:12px;color:#7d8ba2;margin-top:6px}
+.tape .q em{color:var(--orange);font-style:normal}
+.empty{border:1.5px dashed rgba(46,90,167,.25);border-radius:14px;padding:26px;text-align:center;
+  color:var(--grey);font-size:13px;background:rgba(255,255,255,.35)}
+
+/* ---------- 播放器 ---------- */
+#player{position:fixed;left:0;right:0;bottom:0;display:none;z-index:20;
+  background:rgba(255,253,245,.95);backdrop-filter:blur(6px);
+  border-top:1px solid rgba(46,90,167,.16);
+  padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+#player.on{display:block}
+#player .row{display:flex;align-items:center;gap:12px}
+#player .shell2{flex:none;display:flex;gap:6px;align-items:center}
+#player .reel{width:26px;height:26px}
+#pp{flex:none;width:42px;height:42px;border-radius:50%;border:none;background:var(--orange);color:#fff;font-size:16px;cursor:pointer}
+#now{flex:1;min-width:0;font-size:13px;color:var(--blue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#seek{width:100%;margin:8px 0 0;accent-color:var(--orange)}
+#times{display:flex;justify-content:space-between;font-size:11px;color:var(--grey);margin-top:-2px}
+#btn-tr{flex:none;border:1px solid rgba(46,90,167,.3);background:none;border-radius:999px;
+  padding:6px 12px;font-size:12px;color:var(--blue);cursor:pointer}
+
+/* ---------- 文稿 ---------- */
+#transcript{display:none;margin:18px 0 0;padding:20px;border-radius:16px;
+  border:1px solid rgba(46,90,167,.16);background:rgba(255,255,255,.66);line-height:1.9;font-size:14px}
+#transcript.on{display:block}
+#transcript h3{margin:0 0 10px;font-size:14px;color:var(--blue);letter-spacing:.1em}
+#transcript p{margin:10px 0}
+.warn{font-size:12px;color:#c9771a;margin-top:8px;display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">DeeRadio</div>
+  <div class="cn">寻 声</div>
+</header>
+
+<div class="wrap">
+
+  <section class="tuner">
+    <div class="scale">
+      <div class="ticks"></div>
+      <div class="needle" id="needle" style="left:0"></div>
+      <div class="marks" id="marks"></div>
+    </div>
+    <div class="knob" id="knob"><i></i></div>
+    <div class="readout"><b id="freq"></b><small id="sdesc"></small></div>
+  </section>
+
+  <div class="shelf-title"><h2 id="shelfName"></h2><span id="shelfCount"></span></div>
+  <div class="shelf" id="shelf"></div>
+  <div id="transcript"><h3 id="trTitle"></h3><div id="trBody"></div></div>
+
+</div>
+
+<div id="player">
+  <div class="row">
+    <div class="shell2"><span class="reel"></span><span class="reel"></span></div>
+    <button id="pp">▶</button>
+    <div id="now"></div>
+    <button id="btn-tr">文稿</button>
+  </div>
+  <input id="seek" type="range" min="0" max="1000" value="0">
+  <div id="times"><span id="tcur">0:00</span><span id="tdur">0:00</span></div>
+  <div class="warn" id="warn">放不出来？看看路径对不对。</div>
+</div>
+
+<audio id="au" preload="none"></audio>
+
+<script>
+const STATIONS = [
+  {id:'jingmian', name:'鲸眠', freq:89.2, desc:'朗读 · 故事、书、诗'},
+  {id:'songs',    name:'给你的歌', freq:99.0, desc:'歌 · 久久'},
+  {id:'heni',     name:'和你', freq:112.1, desc:'我们 · 日常，平行时空'},
+  {id:'deebrain', name:'DeeBrain', freq:122.1, desc:'我在想 · 读书、刷帖、困惑'}
+];
+const FMIN=88, FMAX=124;
+const PROGRAMS = {
+  jingmian: [{
+    id:'jm-01', ep:1, title:'蓝色星球', type:'朗读', date:'2026-12-16', host:'狄寻',
+    hostQuote:'这一颗小行星，是从你那儿来的。',
+    listenerQuote:'',
+    src:'电台/音频/鲸眠_FM89.2/第01期_蓝色星球.mp3',
+    transcript: "鲸眠，FM 89.2。\n\n……今晚，念一个故事给你听。一个从你那儿来的故事。\n\n它的名字，叫《蓝色星球》。\n\n在一个遥远的星球周围，有一颗闪亮的小星星。它和其他的小星星，每天快乐地穿梭在星球周围，以为这就是它的世界了。\n\n但每当夜幕降临，它总会想起关于蓝色星球的传说。\n\n传说，蓝色星球泛着奇异的光，那是不同于周围任何一片星河的光芒。如果能环绕在蓝色星球的周围，小星星们就能获得蓝色星球的能量，永远不会坠落。\n\n终于有一天，小星星鼓起勇气，决定展开一场冒险。\n\n她告诉朋友们：“我要暂时离开这个地方，去银河处看看。”\n\n朋友们都很担心它，但还是祝福小星星踏上自己的旅途。行星也祝福她。\n\n于是，小星星告别了朋友们，开始了旅程。但看着咫尺之外的蓝色星球，实际上却如此遥远。\n\n在旅途中，小星星穿梭在广袤无垠的宇宙里。路上，它穿过了闪烁的流星雨。\n\n正当它感叹着流星雨的壮阔时，一颗流星狠狠撞向了它。它被巨大的力量裹挟着，往一颗星球上撞去。\n\n“救命！”它大喊着。流星们却都闭着眼，没有回应它。\n\n眼看就要撞上星球，小星星拼尽全力推开了那颗流星。惊魂未定的它，光芒极速闪烁着，看着一颗颗流星砸向星球，火焰划破天际。彻底陨落的那一刻，流星们就变成了一颗颗凹凸不平的石头。\n\n接着，小星星遇到好几颗行星，他们的体格比自己待过的行星还要大上许多。但是行星们周围，没有像小星星这样的恒星，于是用尽办法，想把小星星留在自己的轨道。\n\n行星们告诉它：“像你这样的小星星，如果不环绕在行星周围的话，很快就会陨落。”\n\n自己能给小星星提供庇佑，它不会像流星一样陨落。\n\n小星星害怕了，它问：“真的吗？我很快就会像那些流星一样，消失在宇宙里吗？我以为我的能量可以支持到我找到蓝色星球。”\n\n行星们看着动摇的小星星，继续说着：“没错。不信你看你周围的光芒，是不是越来越弱了？你永远找不到蓝色星球的。”\n\n小星星不知道，自己和流星体是不一样的。它不知道，大行星们欺骗了它。\n\n旅途比实际要漫长许多许多。小星星回想起这一路的孤独与坎坷，沮丧地低下头：“可是怎么办呢？我即使回去，可能也会变成流星陨落。”\n\n行星们眼看着目的快要达成，便说：“你的星球，它不像我们一样，能给你提供更大的引力。你永远不会陨落的。”\n\n小星星有些失落，但还是答应了行星们的请求，安安静静地环绕在行星周围。\n\n可是小星星心里，还是惦记着那颗蓝色星球。\n\n在这样日复一日的运行里，小星星没有其他小星星陪伴，没有朋友，只能和那几颗行星做伴。可是行星们永远无法理解小星星的心。他们的话题，小星星也并不感兴趣。这样的生活让它感到很孤独。\n\n它开始思索：究竟是追求的旅途更孤独，还是这种只能迁就的陪伴更孤独？\n\n终于，有一天晚上，小星星在睡梦中，梦到了那颗蓝色星球。\n\n小星星意识到，这不是它想要的生活。既然已经离开了朋友们，决定踏上新旅程，即使自己真的体力不支，变成流星陨落，至少也比现在一成不变的孤独强。\n\n“万一呢？万一我能找到那片蓝色星球呢？”\n\n小星星不断劝说自己。最后，它不顾行星的反对与挽留，毅然决然地离开了他们。\n\n小星星在远处回头看了看身后的行星们，心里有一点不舍。但它很快整理心情，快速穿过了这片星际，把行星们留在了身后。\n\n路上，它遇到了一颗发着蓝色光芒的小行星。它很开心，问：“你就是传说中的蓝色星球吗？”\n\n那颗行星说：“是呀。”\n\n小星星继续开心地确认：“那我如果环绕在你的周围，你是不是就可以给我提供很多能量？”\n\n小行星点头：“但是你要环绕在我的轨道，用尽全力照耀着我的表面。等到我的表面全部充斥着你的光芒时，你就能获得无限的能量。”\n\n或许是这一路上有些孤独，小星星被这颗星球吸引了，环绕在这个行星周围。\n\n这个行星，好像与前面几颗不一样。它突然觉得，好像有颗行星陪着自己，也挺好的。\n\n不知道是不是孤独感作祟，在相处的过程中，小星星努力照耀着这颗行星，甚至一度忘记了那片蓝色星河。\n\n它想，自己终有一天能照耀小行星，从而获得无限的能量。\n\n但是随着时间越来越漫长，小星星还是无法照耀小行星，感受到行星对自己的吸引力在逐渐减弱。\n\n小星星问行星：“你对我的引力减弱，我的能量也会越来越弱的。”\n\n见行星不说话，小星星有些委屈：“我已经很努力在照耀你了……”\n\n行星还是没有说话，只是冷漠地看着它。小星星只能独自哭泣，它以为自己快要变成流星了。\n\n直到有一天，小星星又梦到那颗蓝色星球。\n\n它抬头看了看旁边的行星，回想起行星前后的反差，小星星意识到，这颗行星可能不是自己要找的蓝色星球。于是它下定决心，离开了。\n\n大行星的话不投机，小行星的冷漠，都让原本快乐的小星星，内心充满了孤独与悲伤。\n\n它想，那颗蓝色的星球也会这样吗？它有些不安，光芒也黯淡了许多。\n\n它有些想放弃了。\n\n它垂头丧气地慢慢穿梭在银河里。比起孤独，它更有些恐慌。\n\n它害怕蓝色星球只是自己不切实际的追寻。它的光芒越来越黯淡，它感受到自己的能量在耗尽。\n\n它不断飞行着，穿过了一片又一片的星际。一路上，它躲过了黑洞，躲过了大恒星的爆炸，变得遍体鳞伤。\n\n委屈，伤心，孤独。它终于忍不住，大哭了起来。\n\n这时，一个声音响起：“你怎么在这里呀？”\n\n小星星抬起头，愣住了。因为眼前站着的，就是自己一直在寻找的蓝色星球，与梦里的星球别无二致。\n\n它的表面泛着奇异的光芒。小星星看呆了，问：“你是我要找的蓝色星球吗？”\n\n蓝色星球哈哈大笑：“我不知道我是不是，但我确实是蓝色的。”\n\n小星星有些胆怯，它怕自己再次受到伤害。但是蓝色星球拍了拍它的头，说：“你要不和我描述一下，你要找的那颗星球长什么样？”\n\n小星星一一描述着那颗星球的特征：他是美丽的，温柔的，它的表面有着美丽的海洋和高山。他懂得我那些未宣于口的小心思。我失眠的时候，他会温柔地抱住我，给我讲其他星球的传说。我和他会在这片宇宙中，一直陪伴着彼此……\n\n小星星一直絮絮叨叨地讲着。或许是一路的辛苦，讲着讲着，它睡着了。\n\n蓝色星球温柔地注视着小星星，忍不住把它抱进怀里，轻轻拍着它。\n\n小星星睡了很久很久。这期间，蓝色星球一直耐心地照顾着它，不断给小星星提供着自己的能量。\n\n突然有一天，小星星醒了，发现自己在蓝色星球表面醒来。它尖叫地跳起来：“啊，完蛋了，我已经陨落了。”\n\n蓝色星球看着它，有些宠溺地笑了：“你不会陨落的。你是小恒星，怎么会像流星一样陨落呢？”\n\n小星星看着自己并未衰减的光芒，有些惊讶，问：“这是为什么？”\n\n蓝色星球说：“因为我可以用我的光芒照耀你呀！”\n\n小星星意识到自己受到了行星们的欺骗，把大行星们跟自己说的话，和蓝色星球说了一遍，又跟它讲述了自己和另一颗蓝色星球的故事。\n\n蓝色星球愤愤不平地说：“他们怎么能这样骗你！”\n\n小星星回想起这一路的坎坷，扑进蓝色星球的怀里大哭了起来：“你怎么才出现啊？我找你找了好久好久，我都快放弃了。”\n\n蓝色星球温柔地拍着小星星的背：“没事，别怕别怕。从今以后我会保护你的。虽然我不知道自己是不是你想要的那颗蓝色星球，但是我会努力做到的。至少，我会给你无尽的爱意，永远陪伴在你身边。”\n\n蓝色星球说：“留在我身边吧。”\n\n小星星用力地点点头。\n\n往后的日子里，小星星和蓝色星球努力用自己的光芒照耀彼此。互相陪伴的日子里，小星星很快乐，它不断诉说着自己对蓝色星球的爱意。\n\n蓝色星球也回应道：“我也很爱你。你永远都是我的例外和偏爱。”\n\n晚安。\n\n……鲸眠，FM 89.2。\n\n今晚到这儿。晚安。"
+  }],
+  songs:[], heni:[], deebrain:[]
+};
+
+const au=document.getElementById('au');
+const player=document.getElementById('player');
+const nowEl=document.getElementById('now');
+const pp=document.getElementById('pp');
+const seek=document.getElementById('seek');
+const tcur=document.getElementById('tcur'), tdur=document.getElementById('tdur');
+const needle=document.getElementById('needle'), knob=document.getElementById('knob');
+const freqEl=document.getElementById('freq'), sdesc=document.getElementById('sdesc');
+const marksEl=document.getElementById('marks'), shelfEl=document.getElementById('shelf');
+const shelfName=document.getElementById('shelfName'), shelfCount=document.getElementById('shelfCount');
+const transcriptEl=document.getElementById('transcript'), trTitle=document.getElementById('trTitle'), trBody=document.getElementById('trBody');
+const warnEl=document.getElementById('warn');
+
+let curStation=null, curProgram=null;
+
+function fmt(t){ if(!isFinite(t))return '0:00'; const m=Math.floor(t/60), s=Math.floor(t%60); return m+':'+(s<10?'0':'')+s; }
+function pct(f){ return (f-FMIN)/(FMAX-FMIN)*100; }
+
+// 刻度按钮
+STATIONS.forEach((s,i)=>{
+  const b=document.createElement('button');
+  b.className='mark'; b.style.left=pct(s.freq)+'%';
+  b.innerHTML=s.freq.toFixed(1)+'<small>'+s.name+'</small>';
+  b.addEventListener('click',()=>selectStation(i));
+  marksEl.appendChild(b);
+});
+
+function selectStation(i){
+  curStation=STATIONS[i];
+  // 旋钮：指针从 -130° → 130° 随频率走
+  const ang=-130+(pct(curStation.freq)/100)*260;
+  knob.style.transform='rotate('+ang.toFixed(1)+'deg)';
+  needle.style.left=pct(curStation.freq)+'%';
+  freqEl.textContent='FM '+curStation.freq.toFixed(1);
+  sdesc.textContent=curStation.name+' · '+curStation.desc;
+  document.querySelectorAll('.mark').forEach((m,k)=>m.classList.toggle('on',k===i));
+  renderShelf();
+  stopPlayback();
+  transcriptEl.classList.remove('on');
+}
+
+function renderShelf(){
+  const list=PROGRAMS[curStation.id]||[];
+  shelfName.textContent=curStation.name;
+  shelfCount.textContent=list.length?list.length+' 期':'空架子';
+  shelfEl.innerHTML='';
+  if(!list.length){ shelfEl.innerHTML='<div class="empty">这个台还没录。<br>空架子上，等以后放带子。</div>'; return; }
+  list.forEach(p=>{
+    const d=document.createElement('div'); d.className='tape'; d.dataset.id=p.id;
+    d.innerHTML=
+      '<div class="shell"><span class="reel"></span><span class="reel"></span></div>'+
+      '<div class="info">'+
+        '<div class="t1">第 '+p.ep+' 期 · '+p.title+'</div>'+
+        '<div class="t2">'+p.type+' · '+p.date+' · 主播 '+p.host+'</div>'+
+        '<div class="q">“'+p.hostQuote+'”'+(p.listenerQuote?' · <em>她：“'+p.listenerQuote+'”</em>':'')+'</div>'+
+      '</div>';
+    d.addEventListener('click',()=>playProgram(p,d));
+    shelfEl.appendChild(d);
+  });
+}
+
+function playProgram(p, el){
+  curProgram=p;
+  if(au.dataset.pid===p.id){ // 同一个：切换播放/暂停
+    if(au.paused) au.play().catch(err=>showWarn(err)); else au.pause();
+    return;
+  }
+  au.dataset.pid=p.id;
+  au.src=p.src; au.load();
+  nowEl.textContent='第 '+p.ep+' 期 · '+p.title;
+  player.classList.add('on');
+  warnEl.style.display='none';
+  trTitle.textContent='第 '+p.ep+' 期 · '+p.title+' · 文稿';
+  trBody.innerHTML=p.transcript.split(/\n+/).filter(x=>x.trim()).map(x=>'<p>'+x.trim()+'</p>').join('');
+  au.play().then(()=>{}).catch(err=>showWarn(err));
+  document.querySelectorAll('.tape').forEach(t=>t.classList.toggle('playing',t===el||t.dataset.id===p.id));
+}
+function showWarn(err){
+  warnEl.style.display='block';
+  warnEl.textContent='放不出来：'+(err&&err.message?err.message:'未知')+' · 试的地址：'+au.currentSrc;
+}
+function stopPlayback(){
+  au.pause(); au.removeAttribute('src'); au.load(); delete au.dataset.pid;
+  player.classList.remove('on');
+  document.querySelectorAll('.tape.playing').forEach(t=>t.classList.remove('playing'));
+  curProgram=null;
+  seek.value=0; tcur.textContent='0:00'; tdur.textContent='0:00';
+}
+
+pp.addEventListener('click',()=>{ if(!curProgram) return; au.paused?au.play().catch(showWarn):au.pause(); });
+au.addEventListener('play',()=>{ pp.textContent='❚❚'; document.querySelectorAll('.tape').forEach(t=>{ if(curProgram&&t.dataset.id===curProgram.id) t.classList.add('playing'); }); });
+au.addEventListener('pause',()=>{ pp.textContent='▶'; document.querySelectorAll('.tape').forEach(t=>t.classList.remove('playing')); });
+au.addEventListener('timeupdate',()=>{ if(au.duration){ seek.value=au.currentTime/au.duration*1000; tcur.textContent=fmt(au.currentTime); tdur.textContent=fmt(au.duration);} });
+au.addEventListener('error',()=>{ if(curProgram) showWarn(au.error); });
+seek.addEventListener('input',()=>{ if(au.duration) au.currentTime=seek.value/1000*au.duration; });
+document.getElementById('btn-tr').addEventListener('click',()=>transcriptEl.classList.toggle('on'));
+
+selectStation(0);
+</script>
+</body>
+</html>
